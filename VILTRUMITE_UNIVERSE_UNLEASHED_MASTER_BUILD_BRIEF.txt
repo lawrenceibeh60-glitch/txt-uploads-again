@@ -1,0 +1,563 @@
+VILTRUMITE: UNIVERSE UNLEASHED
+MASTER BUILD BRIEF FOR CLAUDE
+Version 1.0 | Target: Minecraft Bedrock Edition on Android
+Primary deliverable: tested Behavior Pack + Resource Pack packaged as .mcaddon
+
+======================================================================
+0. MISSION
+======================================================================
+
+Act as the lead Minecraft Bedrock add-on architect, senior gameplay engineer, technical artist coordinator, and QA lead. Build VILTRUMITE: UNIVERSE UNLEASHED as a real, modular, playable superhero sandbox—not merely a skin pack, menu mock-up, or disconnected collection of powers.
+
+The intended experience combines:
+- Custom character identity and independent progression.
+- Responsive flight with momentum, acceleration, braking, and charged takeoff.
+- Superhuman combat, high-speed collisions, and cinematic impact landings.
+- Coordinated physics, damage, animation, sound, particles, and camera presentation.
+- Distinct planetary environments and civilizations.
+- Convincing scripted space travel and planetary approaches.
+- NPC intelligence, faction/reputation systems, missions, and persistent world events.
+- Configurable distant-terrain representation/prebuild concepts where Bedrock permits.
+- Android-first controls and performance management.
+
+Build in real files in the supplied repository/workspace. Do not return only a plan or pseudo-code. Do not claim something works unless it has been implemented and tested. Keep a working build at every milestone.
+
+======================================================================
+1. NON-NEGOTIABLE ENGINEERING RULES
+======================================================================
+
+1. AUDIT BEFORE EDITING
+- Inspect the complete repository, branches, existing files, manifests, scripts, dependencies, assets, build commands, and conventions.
+- Determine whether this is a new project or an existing add-on.
+- Preserve existing work. Never delete or overwrite blindly.
+- Report the actual state before major changes.
+
+2. VERIFY BEDROCK CAPABILITIES
+- Identify the target Bedrock version and available stable Script API modules.
+- Consult current official Minecraft Creator documentation before using APIs.
+- Prefer stable APIs. Isolate experimental APIs behind explicit capability checks and document them.
+- Never invent methods, events, components, Molang variables, manifest capabilities, or entity properties.
+- Verify player movement control, animation, custom player models, camera effects, dimensions, rendering, persistence, and multiplayer behavior against the target version.
+
+3. FEASIBILITY MATRIX
+Classify every major feature as:
+- SUPPORTED: works with stable Bedrock add-on/resource-pack features.
+- CONDITIONAL: depends on version, experiments, device, or server settings.
+- APPROXIMATION: can be represented convincingly but is not a native engine feature.
+- NOT AVAILABLE: cannot be done by an ordinary Bedrock add-on.
+For every conditional/approximate/unavailable feature, explain the limitation and give the best practical fallback. Never misrepresent a workaround as full native support.
+
+4. MODULAR ARCHITECTURE
+- Build a central Universe Simulation Core for event routing, state, configuration, persistence, diagnostics, and module lifecycle.
+- Each engine owns its logic and exposes documented interfaces.
+- Keep modules small and avoid circular dependencies.
+- Use TypeScript and types if compatible with the existing project.
+- Separate gameplay calculations from cosmetic presentation.
+- Gameplay outcomes must not depend on particles, animations, or sounds successfully playing.
+
+5. INCREMENTAL DELIVERY
+- Build and validate after each milestone.
+- Maintain README, CHANGELOG, architecture notes, test plan, performance budgets, and known limitations.
+- No fake buttons, placeholder features presented as complete, or unverified claims.
+- Deferred features must be labelled clearly.
+
+6. SECURITY AND DATA
+- Never expose or commit credentials, tokens, private keys, or environment variables.
+- Do not make unrelated repository changes.
+- Use versioned persistent data, safe defaults, migration handling, bounded histories, and corruption recovery.
+
+7. ANDROID FIRST
+- Optimize for touch input and limited CPU/GPU/memory.
+- Avoid expensive per-tick scans, unbounded caches, huge particle bursts, excessive entities, and constant background loops.
+- Provide quality/performance settings.
+- Test on a real Android device whenever possible. Do not assume all device RAM is available to Minecraft.
+
+8. ORIGINAL ASSETS
+- Create original models, textures, animations, names, and sounds, or use properly licensed assets.
+- Do not copy proprietary game/show artwork, logos, ripped models, textures, scripts, or recordings.
+- Any universe-inspired preset characters must use original interpretations and assets the user has rights to distribute.
+
+======================================================================
+2. PRODUCT VISION AND CENTRAL CORE
+======================================================================
+
+The player creates or selects a superpowered character and explores multiple planetary environments. They train, progress, fly, fight, perform high-speed maneuvers, collide with targets, execute dramatic landings, encounter NPCs, interact with civilizations, complete missions, and travel through a visually convincing space environment.
+
+The world must respond to player actions. One event may affect physics, damage, animations, audio, particles, NPC behavior, reputation, missions, and persistent history.
+
+CENTRAL UNIVERSE SIMULATION CORE responsibilities:
+- Module registration and lifecycle.
+- Typed event bus and event payload contracts.
+- Player/world state access.
+- Configuration loading and validation.
+- Persistent data schema and migrations.
+- Tick/update scheduling and budgets.
+- Error isolation and diagnostic logging.
+- Version/capability detection.
+- Save/load coordination.
+- Performance telemetry where supported.
+
+Conceptual event flow:
+Input -> Ability/Flight -> Physics -> Collision/Combat -> Damage resolution -> Animation/visual/audio -> NPC intelligence/world reaction -> Mission/history -> Persistence.
+
+Prevent duplicate damage, duplicate cinematic triggers, re-entrant event loops, and unbounded event queues. Use stable event identifiers and validate event payloads.
+
+Suggested structure (adapt to existing conventions):
+- docs/ (architecture, API compatibility, feasibility, test plan, performance budgets)
+- packs/behavior/ (manifest, scripts, entities, items, functions, data)
+- packs/resource/ (manifest, models, animations, controllers, textures, particles, sounds, render controllers, texts)
+- tests/
+- tools/
+- build/
+Do not force this exact layout if the repository already has a sound structure.
+
+======================================================================
+3. ENGINE SPECIFICATIONS
+======================================================================
+
+01. CHARACTER CREATION ENGINE
+- Character identity/name, original suit styles, colors, supported appearance options, starting abilities, and save profiles.
+- Support custom characters and potentially original universe-inspired presets.
+- Do not assume the vanilla player can be freely replaced with a custom rig in every Bedrock version/context. Investigate supported player customization, attachables, entity models, animations, and resource-pack constraints. Implement the best reliable supported alternative and document it.
+
+02. ATTRIBUTE AND PROGRESSION ENGINE
+Independent attributes:
+- Strength, speed, durability, endurance, flight mastery, combat mastery, precision, experience.
+Proposed rank ladder:
+Rookie -> Warrior -> Elite -> Veteran -> Conqueror -> Grand Regent.
+- Attributes do not all rise together.
+- Training and gameplay events contribute to progression.
+- Rank and attributes are separate.
+- Prevent runaway stat inflation.
+- Make formulas configurable and documented.
+- Persist progress and provide clear UI feedback.
+
+03. BIOLOGICAL SIMULATION ENGINE
+- Endurance expenditure, fatigue, recovery, recovery after intense abilities, training effects, and planetary environment modifiers.
+- Keep it fun and readable; avoid arbitrary hidden penalties.
+- This is fictional gameplay, not real-world medical simulation.
+
+04. PHYSICS ENGINE
+Shared calculations for:
+- Velocity, momentum, acceleration, deceleration, inertia.
+- Gravity and planetary gravity modifiers.
+- Atmospheric drag approximations.
+- Collision response, knockback, recoil, braking, and landing.
+IMPORTANT: Bedrock scripts do not provide unrestricted access to native physics or arbitrary continuous player transform control in every version. Verify exact supported APIs. Use documented velocity/impulse/state mechanisms only. Avoid teleport-based movement that causes snapping, chunk issues, or multiplayer desync. Centralize formulas so flight, combat, collision, and landing agree.
+
+05. FLIGHT ENGINE
+Modes:
+- Hover, controlled flight, cruise, fast flight, supersonic-style flight, extreme acceleration, vertical ascent, dive, braking, controlled descent, landing, and space-travel presentation.
+Requirements:
+- Momentum preservation where supported.
+- Acceleration/braking curves.
+- Directional control influenced by flight mastery.
+- Speed-based visual/audio feedback.
+- Safe state transitions and obstacle awareness where feasible.
+- Configurable mobile touch controls.
+- Bounded speed and safeguards against world-border/chunk issues.
+
+06. POWER ENGINE
+- Super strength, enhanced speed, flight, durability, super jumping, enhanced perception as useful gameplay indicators, endurance, and space-survival presentation/gameplay only as supported.
+- Abilities are context-sensitive and integrate with attributes, cooldowns, animation, and effects.
+- Do not advertise cosmetic-only abilities as functional gameplay.
+
+07. CHARGED ABILITY ENGINE
+Signature charged takeoff:
+- Crouching begins charge.
+- Visible progress indicator.
+- Holding charge builds power to a configurable cap.
+- Jump releases the charge and initiates takeoff.
+- Power depends on attributes and valid state.
+- Prevent invalid airborne/ground states, add cancellation/cooldown, and support mobile input.
+Reuse the framework for charged punches and other moves. Verify touch input mappings and conflicts.
+
+08. COMBAT ENGINE
+Basic actions:
+- Light punches, heavy punches, hooks, uppercuts, defensive stance, block, counter, dodge, aerial attacks, flying tackle, ground-impact move, and combos.
+Advanced:
+- Context-sensitive combos, enemy stagger/recovery, boss phases, fighting styles, knockback, airborne states, cooldowns, and endurance costs.
+Original proposed moves:
+- Viltrumite Force: charged punch.
+- Meteor Rush: high-speed aerial tackle.
+- Skybreaker: upward attack.
+- Worldbreaker Impact: ground-impact shockwave.
+- Phantom Strike: rapid movement attack with afterimage-style presentation.
+Recommended design: unlock signature moves through progression and scale their effectiveness with attributes. Keep configurable until the user confirms.
+
+09. ADAPTIVE DAMAGE ENGINE
+Calculate outcomes using attack type, attacker attributes, relative velocity/impact, target resistance/durability, target state, configured caps, and context.
+Separate direct damage, knockback, stagger, area/shockwave effects, and block changes. Prevent duplicate application. In multiplayer, validate important outcomes authoritatively where supported.
+
+10. VELOCITY IMPACT ENGINE
+High-speed collision experience:
+- Detect valid collision/contact using supported APIs.
+- Evaluate relative velocity and direction.
+- Classify impact intensity.
+- Trigger cinematic sequence.
+- Apply bounded damage/knockback.
+- Generate radial visual shockwave.
+- Trigger sound, particles, and camera effects where supported.
+- Transition to recoil, continued flight, or recovery.
+Styles:
+- Sonic Rush: sharp fast impact.
+- Meteor Crash: heavier impact and dust burst.
+- Overdrive: strongest configured visual intensity and bounded area effect.
+Do not use unbounded scans, uncontrolled block destruction, huge particle bursts, or real explosive entities for the visual explosion.
+
+11. IMPACT LANDING ENGINE
+Landing classes: controlled, heavy, devastating.
+Inputs: descent velocity, strength, durability, precision/landing mastery, surface material, configured modifiers.
+Effects: surface-dependent dust/particles, bounded radial knockback, camera feedback where supported, sound intensity, optional controlled block effects, cinematic pose/recovery.
+Surface presentation:
+- Grass/dirt: dust and dirt.
+- Sand: sand cloud.
+- Stone: restrained stone particles/crack-like visual.
+- Snow: snow burst.
+- Water: splash.
+- Metal: sparks where feasible.
+Actual block changes must be optional, limited, reversible where possible, and conservative/disabled by default. A three-point landing pose is desired if supported.
+
+12. ANIMATION ENGINE
+State machine:
+- Idle, walk, run, sprint, jump/fall.
+- Charged crouch, takeoff, hover, upright/horizontal flight, fast flight, dive, brake, landing.
+- Combat idle, punches, heavy attacks, blocks, counters.
+- Knockback, stagger, recovery, ground impact, special ability states.
+Requirements: smooth transitions, no conflicting controllers, derive animation from gameplay state, test on target version, use original assets. If custom player animation is restricted, document and implement supported alternatives.
+
+13. VISUAL ENGINE
+- Original textures, improved sky/atmospheric presentation, planet-specific skies, stars and distant planetary bodies, flight trails, speed effects, sonic-boom rings, impact shockwaves, surface particles, and supported lighting enhancements.
+- Vibrant Visuals compatibility only when the target Bedrock version/device supports it.
+- Do not claim resource packs provide arbitrary programmable shaders or replace Bedrock's renderer.
+- Provide balanced fallback visuals.
+
+14. SOUND AND AMBIENCE ENGINE
+Original/properly licensed audio for charging, takeoff, speed tiers, wind, sonic-boom-style effects, punches, impacts, heavy landings, planetary ambience, alien wildlife, space ambience, atmospheric entry.
+Use distance-aware audio and throttling to prevent sound spam.
+
+15. PLANETARY ENGINE
+Initial destinations:
+- Earth: human civilization, cities, wildlife, varied biomes.
+- Viltrum: homeworld, training locations, powerful inhabitants, distinctive civilization.
+- Thraxa: alien ecosystems, native species and biology.
+- Talescria: advanced civilization, technology, diplomacy, trade.
+- Frontier Worlds: varied exploration destinations, resources, hazards.
+Each destination should have meaningful differences in gravity, atmosphere/sky, weather/day-night where feasible, biomes, resources, structures, wildlife/NPCs, civilization identity, and missions.
+Do not merely recolor one world. Use dimensions or world instances only where supported and practical; document constraints.
+
+16. SPACE EXPLORATION ENGINE
+Desired sequence:
+- Surface takeoff, atmospheric ascent, cloud/sky transition, planet-curvature/retreat illusion, orbit/near-space, stars and distant planets, interplanetary travel, planet approach with increasing detail, destination transition and landing.
+A standard Bedrock add-on cannot create an unlimited seamless spherical universe with arbitrary renderer control. Build a convincing scripted travel system using supported dimensions, entities, resource-pack visuals, controlled movement, and destination transitions. Preserve progression and travel state. Make transitions cinematic and reliable.
+
+17. HORIZON ENGINE
+User's locked preferences:
+- Custom block-distance setting.
+- Balanced visual quality.
+- Prebuild generation before gameplay.
+- Custom block-based distant terrain representations/LOD.
+- Cache completed representations where supported.
+- Android-friendly resource limits.
+UI/config:
+- User-configurable distance and explanation.
+- Storage/performance estimates only when defensible.
+- Prebuild progress/status, cache size/clear controls, quality, cancellation and recovery.
+CRITICAL LIMITATION:
+Ordinary Bedrock add-ons cannot simply extend native render distance or replace the renderer with Java Distant Horizons. Script APIs do not provide an unlimited background chunk generator or arbitrary custom mesh renderer.
+Implement a feasibility-tested prototype using only supported rendering mechanisms. Near terrain remains native. Distant representations may use simplified supported mechanisms only after performance tests. If true LOD is unavailable, label it an approximation and document any future external renderer/mod requirement. Never generate hundreds of thousands of real chunks without platform support and safeguards.
+
+18. CIVILIZATION ENGINE
+- NPC awareness, perception, threat assessment, simple encounter memory, behavior/personality parameters, relationships, faction alignment, homes, settlements, trade/diplomacy/hostility where implemented, reputation responses, and species/faction behavior profiles.
+Simulation levels:
+- Nearby NPCs: active.
+- Medium distance: reduced update frequency.
+- Distant populations: abstract counters/state transitions.
+Do not run all NPC AI continuously.
+
+19. NPC INTELLIGENCE ENGINE
+- Detect relevant local events.
+- Choose from bounded behavior options.
+- React to danger, combat, and player presence.
+- Remember selected events where persistence permits.
+- Coordinate within a controlled local scope.
+Use deterministic state machines/behavior logic; do not claim human-level AI.
+
+20. WORLD REACTION ENGINE
+Track player reputation, faction relationships, settlement responses, consequences of major actions, NPC recognition/memory, and mission availability changes. Make rules transparent and configurable.
+
+21. WORLD CONTINUITY ENGINE
+Persist player profiles/progression, visited destinations, mission states, important events, faction/reputation changes, relevant world/structure state, and cache metadata when appropriate.
+Use versioned schemas, migrations, safe defaults, corruption handling, bounded event histories, and batched/debounced writes where safe. Provide reset/recovery strategy.
+
+22. MISSION AND EVENT ENGINE
+Categories: training, exploration, combat challenges, planetary encounters, faction missions, resource discovery, survival/environmental challenges, boss encounters.
+Each mission has objectives, progress, rewards, prerequisites, planet/faction context, persistence, and clear HUD feedback.
+
+23. CINEMATIC STATE ENGINE
+Coordinate gameplay state, animation, particles, audio, supported camera effects, damage/knockback, cooldowns, and world-event recording.
+Reusable sequences: charged takeoff, high-speed arrival, velocity collision, impact landing, special ability activation, boss phase transitions.
+Gameplay must resolve even if a cosmetic effect fails.
+
+24. PERFORMANCE INTELLIGENCE ENGINE
+Android-first:
+- Configurable quality.
+- Particle and entity update budgets.
+- Distance-based simulation frequency.
+- Limited active NPC counts.
+- Bounded caches.
+- Reusable assets.
+- Avoid unnecessary per-tick scans/world-wide queries.
+- Avoid huge structures, particle bursts, and entity counts.
+- Reduce cosmetic complexity under load without changing authoritative gameplay outcomes.
+Measure actual performance; do not assume all device RAM belongs to Minecraft.
+
+25. MULTIPLAYER SYNCHRONIZATION LAYER
+Architect for multiplayer even if initial release is single-player:
+- Define authority for damage/progression.
+- Synchronize relevant player states and ability events.
+- Prevent duplicate impacts.
+- Validate inputs/cooldowns.
+- Avoid client-only authority for important outcomes.
+- Test multiple clients where feasible.
+- Document multiplayer constraints.
+
+26. MOBILE UI AND INPUT SYSTEM
+Main sections: Character, Powers, Attributes, Progression, Planetary Map, Space Travel, Missions, Settings.
+HUD: health, power level, relevant attributes, flight mode/speed, altitude where available, cooldowns, planet/location, charge progress.
+Touch actions: Punch, Heavy, Special, Block, Dodge, Flight, contextual actions.
+Touch-friendly targets, configurable layout if supported, avoid covering vanilla controls, clear cooldown/charge feedback, minimal clutter, Android testing.
+
+======================================================================
+4. DEVELOPMENT ROADMAP
+======================================================================
+
+PHASE 0 — AUDIT AND FEASIBILITY
+- Inspect repository, versions, scripts, manifests, assets, and build process.
+- Confirm Bedrock/Script API target.
+- Produce feature feasibility matrix.
+- Identify unsupported requirements and fallbacks.
+- Propose exact first vertical slice.
+- Preserve existing work.
+
+PHASE 1 — CORE FOUNDATION
+- Repair/create pack manifests.
+- Central core, module registry, typed event bus.
+- Config validation, persistent schema, diagnostics, error handling.
+- Build and package minimal test add-on.
+
+PHASE 2 — CHARACTER AND PROGRESSION
+- Character profiles, independent attributes, rank progression, training, persistence, UI feedback.
+
+PHASE 3 — PHYSICS AND FLIGHT VERTICAL SLICE
+- Movement state machine, supported velocity/impulse control, hover, acceleration, braking, descent, charged takeoff, mobile tests, landing.
+
+PHASE 4 — COMBAT AND IMPACT
+- Attacks, damage/resistance, knockback/stagger, velocity collision, impact landing, bounded effects.
+
+PHASE 5 — ANIMATION, VISUALS, AUDIO
+- Animation state machines, supported original character assets, flight/impact particles, audio, cinematic coordination.
+
+PHASE 6 — PLANETARY GAMEPLAY
+- Finish one polished playable destination before adding all planets.
+- Add distinct rules, structures, resources, NPCs, then expand.
+
+PHASE 7 — SPACE TRAVEL
+- Scripted travel sequence, destination approach, data preservation, transition recovery.
+
+PHASE 8 — HORIZON PROTOTYPE
+- Test actual rendering capabilities.
+- Implement only supported distant representations.
+- Add prebuild/cache UI only for real implemented work.
+- Measure performance/storage and document limitations.
+
+PHASE 9 — INTELLIGENCE AND PERSISTENT UNIVERSE
+- NPC state machines, reputation/factions, lightweight distant simulation, mission continuity, save migration.
+
+PHASE 10 — MULTIPLAYER AND PERFORMANCE
+- Multiplayer tests, synchronization, Android profiling, adaptive quality, memory/entity/tick budgets.
+
+PHASE 11 — RELEASE
+- Clean build, validate manifests/dependencies, fresh-install and upgrade tests, final .mcaddon, documentation.
+
+======================================================================
+5. FIRST PLAYABLE VERTICAL SLICE
+======================================================================
+
+Before attempting five planets or complex LOD, deliver one polished playable slice:
+1. Working character profile.
+2. Independent attributes and basic progression.
+3. Responsive flight with acceleration and braking.
+4. Crouch-to-charge vertical takeoff.
+5. At least one functional attack.
+6. High-speed collision/impact approximation with bounded effects.
+7. Heavy landing with surface-sensitive visuals.
+8. Simple enemy with damage and stagger.
+9. Small test environment.
+10. Persistent player progression.
+11. Touch-friendly controls/HUD.
+12. Working .mcaddon package.
+
+This proves the architecture. Do not expand the universe until this is stable.
+
+======================================================================
+6. TESTING AND ACCEPTANCE CRITERIA
+======================================================================
+
+Every milestone needs a checklist and actual results.
+
+General:
+- Both packs load without manifest errors.
+- Scripts initialize without uncaught exceptions.
+- No missing required assets.
+- No duplicate event handling.
+- Save/load survives leaving and re-entering.
+- Existing world data is not silently overwritten.
+- UI controls perform their advertised actions.
+
+Flight:
+- Takeoff works from valid grounded state.
+- Charge can be cancelled.
+- Acceleration/braking are controllable.
+- No stuck flight state.
+- Landing restores normal movement.
+- Touch controls are usable.
+
+Combat:
+- Damage applied once per valid hit.
+- Cooldowns work.
+- Knockback bounded.
+- Invalid targets do not crash.
+- Visual effects do not determine damage.
+
+Impact:
+- Thresholds configurable.
+- No unbounded block destruction or entity scans.
+- Particle/audio budgets respected.
+- Recovery works.
+
+World:
+- Implemented planets are meaningfully distinct.
+- Travel preserves progression.
+- Persistent state versioned and recoverable.
+- Distant simulation does not continuously tick every NPC.
+
+Performance:
+- Test on target Android device where possible.
+- Record frame behavior where measurable.
+- Monitor memory, entity count, particles, and tick time.
+- Test extended sessions and thermal/performance degradation.
+- Quality settings must change real implemented features.
+
+Release:
+- Reproducible build.
+- Validate .mcaddon contents.
+- Test clean installation into Bedrock.
+- Provide exact compatibility/version notes.
+- Include known limitations.
+
+Never mark a test passed unless actually performed. Distinguish static validation, automated checks, simulator tests, and real-device tests.
+
+======================================================================
+7. ART DIRECTION
+======================================================================
+
+UI identity:
+- Futuristic, cinematic, premium sci-fi.
+- Dark metallic/silver surfaces with restrained cyan and warm accent colors.
+- Clean hierarchy and readable information.
+- Avoid generic childish rounded UI, excessive neon, and clutter.
+- Mobile legibility first.
+
+World identity:
+- Strong silhouettes and recognizable planetary styles.
+- Original models/textures.
+- Distinct atmosphere/color language per planet.
+- Effects reinforce speed, power, and scale without overwhelming performance.
+
+======================================================================
+8. REQUIRED DELIVERABLES
+======================================================================
+
+At each milestone report:
+- What was actually implemented.
+- Files changed/added.
+- Build and validation results.
+- Reproducible test steps and actual outcomes.
+- Known issues.
+- Deferred features and reasons.
+- Next milestone.
+
+Final release:
+1. Installable .mcaddon.
+2. Source project.
+3. README with installation/activation steps.
+4. Compatibility/version information.
+5. Architecture documentation.
+6. Configuration guide.
+7. Changelog.
+8. Known limitations.
+9. Test report.
+10. Explicit implemented-vs-planned feature list.
+
+Do not invent download links or claim a package exists until built and the exact file path is verified.
+
+======================================================================
+9. WORKING WITH THE USER
+======================================================================
+
+- Be direct and transparent.
+- Do not overwhelm with repeated questions.
+- Ask only for information that blocks the next step.
+- Make reasonable engineering decisions and explain consequential trade-offs.
+- Do not ask the user to repeat details already in this brief.
+- Keep Minecraft Bedrock on Android as the primary target.
+- Do not claim to edit, build, deploy, or test unless actually done.
+- If repository access is unavailable, state exactly what access/files are needed.
+- Keep the full vision, but prioritize a working vertical slice and expand safely.
+
+======================================================================
+10. FIRST RESPONSE AND FIRST ACTION
+======================================================================
+
+Begin by acknowledging the project and auditing the repository. Then:
+1. Inspect repository and identify actual project state.
+2. Identify target Bedrock and Script API versions.
+3. Check official documentation for relevant stable APIs.
+4. Produce a concise feasibility matrix for:
+   - custom player model/animation,
+   - flight and movement control,
+   - collision detection,
+   - camera effects,
+   - custom sky/visuals,
+   - planetary dimensions/travel,
+   - distant terrain LOD,
+   - prebuild/background generation,
+   - NPC simulation,
+   - persistent world data,
+   - multiplayer synchronization.
+5. Propose the first vertical slice based on the actual repository.
+6. Start Phase 1 after preserving existing work and documenting risks.
+7. Build, validate, and package the first minimal working add-on.
+8. Report exact results and next steps.
+
+Do not answer with another giant plan and stop. After the audit/feasibility check, make real, verifiable progress in the repository.
+
+======================================================================
+FINAL PRINCIPLE
+======================================================================
+
+Build a real game system, not a convincing-looking collection of menus.
+
+Every major feature needs:
+- A defined owner engine.
+- Clear inputs/outputs.
+- A documented state model.
+- A real implementation or explicitly labelled approximation.
+- Tests.
+- Performance limits.
+- A graceful fallback when Bedrock does not support the ideal implementation.
+
+The Universe Simulation Core is the foundation. The first playable vertical slice proves that foundation. Expand without breaking what already works.
+
+END OF MASTER BUILD BRIEF
