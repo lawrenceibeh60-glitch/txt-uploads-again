@@ -1,0 +1,814 @@
+HORIZON ENGINE
+MASTER DEVELOPMENT BRIEF & ENGINEERING INSTRUCTION PLAN
+Minecraft Bedrock Edition | Target deliverable: Horizon-Engine.mcaddon
+Repository: lawrenceibeh60-glitch/txt-uploads-again
+Suggested filename: HORIZON_ENGINE_BUILD_PLAN.txt
+
+======================================================================
+1. PROJECT MISSION
+======================================================================
+
+You are the lead Minecraft Bedrock add-on engineer, graphics programmer, terrain-systems architect, performance engineer, UI designer and QA engineer for Horizon Engine.
+
+Build an ambitious, polished and technically honest Bedrock add-on inspired by the major capabilities and experience of Java Edition's Distant Horizons, while adding an original advanced visual engine, water system, dimension environments, cosmic End environment, adaptive optimization system, monitoring HUD and in-game control center.
+
+This is not an ordinary texture pack. The intended system includes:
+
+- Distant-terrain representation inspired by Distant Horizons.
+- Mathematical terrain analysis and reconstruction.
+- Multi-level terrain detail (LOD).
+- Pre-generation and live background generation.
+- Smooth transitions between native terrain and distant representations.
+- A built-in shader-inspired visual system called Horizon Photon-Lite.
+- Advanced water visuals.
+- Separate Overworld, Nether and End environment profiles.
+- Horizon Cosmic Environment System for the End.
+- Horizon Performance Engine (HPE).
+- FPS and memory HUD where actual supported data is available.
+- Terrain-generation progress and ETA monitor.
+- Horizon Control Center.
+- Persistent cache, diagnostics, compatibility detection and recovery.
+
+The user's normal Minecraft performance is approximately 150 FPS. Do not design the system around 30 or 60 FPS as the assumed ceiling. Default target mode should be Unlocked/device maximum, with a 150 FPS preset and options for 60, 90, 120, 144, 150 and 165 FPS where the game and device permit.
+
+The final deliverable must be a genuine importable .mcaddon containing the actual Bedrock resource pack and behavior pack components. Do not rename a TXT file or arbitrary ZIP and call it a working add-on. Keep the editable source project separate from the installable package.
+
+======================================================================
+2. NON-NEGOTIABLE TECHNICAL TRUTH
+======================================================================
+
+Before implementation, investigate the current stable Bedrock version and official Microsoft Creator documentation. Verify the exact APIs, manifest capabilities, rendering features, UI APIs, scripting APIs, storage facilities and platform restrictions.
+
+Java Distant Horizons is a design reference, not a Bedrock library that can simply be installed.
+
+Important constraints:
+
+- Bedrock resource packs can provide supported textures, models, materials, fog, lighting and visual assets.
+- Behavior packs and Script API can implement supported logic, events, forms and gameplay interactions.
+- Vibrant Visuals enables more advanced PBR/deferred visual workflows on compatible devices and versions.
+- A normal .mcaddon does not automatically have arbitrary access to native renderer internals.
+- Do not assume scripts can inject arbitrary GPU meshes or replace the native renderer.
+- Do not assume scripts can read every unloaded chunk or generate verified terrain at unlimited distance.
+- Resource packs cannot run unrestricted custom shaders merely because a feature is called a shader.
+- Full native settings-menu replacement is not generally available to ordinary add-ons.
+- Actual FPS, device-wide RAM and Minecraft process-memory readings may not be exposed by supported APIs.
+- Native fluid simulation cannot simply be replaced by changing water textures.
+- Console installation and external-pack restrictions differ from technical pack compatibility.
+
+For every feature, classify it as:
+A. Fully supported by current official Bedrock APIs.
+B. Supported with limitations.
+C. Visual approximation.
+D. Requires a separate native renderer or external companion.
+E. Not possible in a standard .mcaddon.
+
+Document platform differences for Android, Windows, iOS and consoles. Never invent APIs, fabricate measurements, or claim an approximation is the full native feature.
+
+If a requested capability cannot be delivered in a normal add-on, explain exactly why, preserve it in the feasibility report, and implement the strongest legitimate alternative. Do not silently delete requested features.
+
+======================================================================
+3. HORIZON LOD — DISTANT TERRAIN ENGINE
+======================================================================
+
+The defining ambition is a Distant Horizons-inspired landscape system.
+
+Requested maximum horizon-distance setting: 300,000 blocks. This is a visibility target, not a promise that every block in the radius can be generated, stored or rendered at full detail.
+
+Provide distance presets:
+1,000; 2,500; 5,000; 10,000; 25,000; 50,000; 100,000; 150,000; 200,000; 300,000 blocks, plus a custom slider where supported.
+
+Keep these settings separate:
+- Horizon visibility distance.
+- Native Minecraft render distance.
+- Terrain acquisition/generation radius.
+- LOD generation radius.
+- LOD quality.
+- Cache budget.
+- Update frequency/quality.
+
+3.1 Multi-level LOD
+
+Design a multi-resolution terrain representation:
+- LOD0: native full-resolution gameplay terrain.
+- LOD1: very high-detail distant representation.
+- LOD2: high-detail simplified terrain.
+- LOD3: medium-detail terrain.
+- LOD4: low-detail terrain.
+- LOD5: extreme-distance silhouette.
+
+Adjust levels after prototype measurements. Distant terrain should become progressively cheaper to represent.
+
+Avoid holes, sudden popping, flickering, visible seams, colour discontinuities, duplicate geometry and unbounded workloads. Investigate smooth LOD transitions, morphing or blending where supported.
+
+3.2 Distant Horizons concepts to investigate
+
+A. Vertical terrain representation:
+Investigate how to represent caves, overhangs, cliffs, floating islands, vertical mountain faces, elevated terrain and complex profiles. Do not assume a simple heightfield can reproduce all of these. Where world-data access or rendering is restricted, document the approximation.
+
+B. Terrain colour reconstruction:
+Preserve the visual identity of the real landscape using block/material colours, biome colours, grass and foliage colours, water, snow coverage, sand, rock and height-based variation. Avoid flat artificial colouring.
+
+C. Lighting-aware terrain:
+Investigate directional sunlight, time-of-day changes, night appearance, ambient illumination, side-face shading and atmospheric distance blending. Distant mountains should visually belong to the same world.
+
+D. Player-created structures:
+Investigate recognizable distant representations of buildings, towers, bridges, walls, villages, settlements and large constructions. Only represent structures when the required world data is actually available.
+
+E. World compatibility:
+Account for vanilla terrain, different seeds, all dimensions, custom terrain where supported, other add-ons and player-modified landscapes.
+
+F. Culling:
+Investigate frustum visibility, distance-based detail reduction, hidden-face removal, safe occlusion approximations, duplicate geometry elimination and camera/player-aware prioritization. Never remove visible terrain incorrectly.
+
+G. Water boundaries:
+Handle oceans, rivers, lakes, waterfalls, ice, transparent blocks and shoreline transitions. Avoid seams between distant water and native water.
+
+H. Compression and indexing:
+Use compact terrain records, spatial indexing, hierarchical tiles, compressed material data, incremental updates and cache versioning.
+
+I. Unexplored terrain:
+Investigate whether supported interfaces can acquire or prepare terrain beyond already explored areas. If not, distinguish procedural estimates from verified world terrain. Never label guessed terrain as scanned real terrain.
+
+J. Multiplayer:
+Investigate client-side caching, server restrictions, ownership, synchronization, player exploration and version compatibility. Do not assume unrestricted server data access.
+
+3.3 Rendering architecture separation
+
+Separate:
+- Terrain data acquisition.
+- Terrain analysis.
+- Terrain representation.
+- LOD preparation.
+- Actual display/rendering.
+- Persistent caching.
+
+This separation is mandatory because the display method may need to change after feasibility testing.
+
+======================================================================
+4. HORIZON TERRAIN INTELLIGENCE ENGINE (HTIE)
+======================================================================
+
+Build a dedicated mathematical terrain-analysis subsystem named Horizon Terrain Intelligence Engine.
+
+It must do more than merely draw oversized chunks. Where actual data is accessible, analyze and reconstruct the landscape using:
+
+- Spatial sampling.
+- Heightfield analysis.
+- Terrain interpolation.
+- Multiresolution representations.
+- Noise analysis.
+- Elevation analysis.
+- Slope calculations.
+- Curvature calculations.
+- Mountain and ridge identification.
+- Valley identification.
+- Plateau and plain classification.
+- River and coastline analysis where data permits.
+- Biome boundary analysis.
+- Surface-material classification.
+- Adaptive simplification.
+- Erosion-inspired visual approximation.
+
+Pipeline:
+1. World/terrain data acquisition.
+2. Data validation.
+3. Terrain analysis.
+4. Mathematical reconstruction.
+5. Shared terrain representation.
+6. Multi-resolution LOD preparation.
+7. Supported rendering/display.
+8. Cache persistence.
+
+All LOD levels must derive from a shared underlying terrain representation so they do not describe different landscapes.
+
+4.1 Two required generation modes
+
+PRE-GENERATION:
+Prepare as much permitted terrain information as possible before or at the beginning of gameplay.
+
+LIVE GENERATION:
+Continue preparing and updating terrain representations as the player explores.
+
+Both modes must share the same pipeline and cache format. Prioritize nearby terrain and the player's likely direction of travel. Use bounded workloads and never block the game with one enormous synchronous task.
+
+4.2 Progress monitor
+
+Place a compact, translucent progress display at the top-right of the screen where supported.
+
+Show:
+- Overall completion percentage.
+- Current generation stage.
+- Estimated remaining time.
+- Processing state.
+- Pause/resume state.
+
+Stages:
+1. Terrain scanning/acquisition.
+2. Data preparation.
+3. Terrain analysis.
+4. LOD preparation.
+5. Cache saving.
+6. Complete.
+
+Progress must be derived from completed work. ETA must be calculated from measured processing throughput, not a fabricated countdown. Allow hiding, fading on completion, and size/opacity settings where supported.
+
+======================================================================
+5. HORIZON PHOTON-LITE — BUILT-IN VISUAL ENGINE
+======================================================================
+
+Create an original shader-inspired visual system named Horizon Photon-Lite.
+
+The goal is a high-end, realistic, Photon-inspired appearance without unnecessary rendering heaviness. Prioritize lighting, material response, atmosphere, water, shadows and environmental depth.
+
+Do not claim a custom GPU shader pipeline exists unless it is actually implemented and verified. Use supported Bedrock rendering features and assets.
+
+5.1 Two compatibility paths
+
+UNIVERSAL VISUAL MODE:
+Broad compatibility using supported resource-pack techniques, textures, fog, materials and lightweight environmental effects.
+
+ADVANCED VIBRANT VISUALS MODE:
+For compatible versions/devices, investigate and use supported:
+- PBR texture sets.
+- Normal maps.
+- Height maps.
+- Metallic properties.
+- Emissive properties.
+- Roughness.
+- Subsurface scattering where supported.
+- Lighting keyframes.
+- Atmospheric settings.
+- Colour grading.
+- Water settings.
+- Sky/cubemap configuration.
+- Supported shadow settings.
+
+Detect compatibility and gracefully fall back. Never leave an incompatible device with a broken pack.
+
+5.2 Lighting
+
+Create profiles for morning, noon, afternoon, sunset, night, sunrise, overcast and storm conditions.
+
+Improve the appearance of sunlight, moonlight, ambient lighting, material response, emissive surfaces, indoor/outdoor environments, caves, forests, mountains and oceans using supported systems.
+
+5.3 Shadows
+
+Expose Low, Medium, High, Ultra and Adaptive quality where controls exist. Investigate softness, contact appearance and consistency. Do not promise arbitrary shadow injection through unsupported APIs.
+
+5.4 Atmosphere
+
+Support distance fog, height-based fog, mountain atmosphere, morning haze, sunset, storms, underwater atmosphere, Nether atmosphere and End atmosphere. Blend fog colours naturally.
+
+5.5 Materials and textures
+
+Build a coherent PBR workflow for stone, grass, dirt, sand, snow, wood, leaves, water, glass, metal, Nether blocks and End blocks. Keep materials visually consistent and avoid cartoonish mismatches.
+
+5.6 Clouds and skies
+
+Improve clouds, sky gradients, sunrise/sunset, night skies, stars, atmospheric depth and dimension-specific skies using supported assets and settings.
+
+5.7 Weather
+
+Create distinct visual profiles for rain, thunderstorms, snow, fog, clear weather and heavy atmospheric conditions. Avoid excessive particles.
+
+5.8 Biome visuals
+
+Provide biome-aware treatments for forests, jungles, plains, deserts, savannas, snowy regions, mountains, swamps, oceans, rivers, badlands and caves.
+
+5.9 Visual presets
+
+Natural; Cinematic; Realistic; Vibrant; Tropical; Alpine; Desert; Fantasy; Performance.
+
+Presets must remain editable. Individual settings must not be locked unnecessarily.
+
+======================================================================
+6. HORIZON ADVANCED WATER SYSTEM
+======================================================================
+
+Create an independent water subsystem. The goal is water that looks substantially more realistic than default Minecraft water.
+
+Features to investigate and implement where supported:
+- Animated surface appearance.
+- Wave-like visual motion.
+- Water colour variation.
+- Transparency.
+- Reflections where supported.
+- Surface distortion where supported.
+- Underwater atmosphere.
+- Simulated caustic lighting.
+- Shoreline transitions.
+- Waterfall appearance.
+- Rain interaction visuals.
+- Ocean, river and lake profiles.
+- Biome-sensitive water colours.
+- Ice and frozen-water transitions.
+
+Quality levels: Low, Medium, High, Ultra and Adaptive.
+
+Water settings must be independently configurable.
+
+Important: Do not claim to replace Minecraft's native fluid physics unless an official supported API genuinely permits it. Preserve normal gameplay and fluid behaviour; distinguish visual simulation from actual fluid mechanics.
+
+======================================================================
+7. HORIZON ENVIRONMENT ENGINE — ALL DIMENSIONS
+======================================================================
+
+Support the Overworld, Nether and End through one shared environment architecture with separate dimension profiles.
+
+OVERWORLD:
+Forests, oceans, mountains, rivers, plains, deserts, jungles, snow, swamps, caves, weather, sunrise and sunset.
+
+NETHER:
+Atmospheric fog, lava appearance, red/orange lighting, darker depth, dimension-specific materials, Nether sky and biome-sensitive atmosphere.
+
+END:
+Deep-space atmosphere, distinct sky, cosmic lighting, star fields, distant galaxies, nebulae, planet-like elements, atmospheric depth, island lighting and dimension-specific fog.
+
+======================================================================
+8. HORIZON COSMIC ENVIRONMENT SYSTEM
+======================================================================
+
+Create an original cosmic End environment inspired by immersive astronomical scenery.
+
+The End should feel like a vast alien universe.
+
+8.1 Black hole
+Create a giant black hole in the End sky with deep central darkness, a bright accretion disk, animated appearance, glowing material, layered atmosphere and convincing scale.
+
+8.2 Gravitational lensing
+Create the best supported visual approximation of gravitational lensing using layered assets and supported sky techniques. A static black circle must not be described as real gravitational lensing.
+
+8.3 Cosmic scenery
+Include nebulae, distant stars, galaxies, deep-space gradients, distant planets, planetary atmospheres, optional eclipses and cosmic light variation.
+
+8.4 Planet variants
+Create original visual variants such as:
+- Blue atmospheric planet.
+- Red rocky planet.
+- Ice planet.
+- Gas giant.
+- Dark volcanic planet.
+
+8.5 Performance controls
+Provide independent controls for cosmic effects, planet visibility, nebula detail, star density, accretion-disk detail, animation quality and atmospheric effects. Provide a low-cost fallback.
+
+======================================================================
+9. HORIZON PERFORMANCE ENGINE (HPE)
+======================================================================
+
+Create a dedicated optimization system named Horizon Performance Engine.
+
+The user's normal Minecraft performance is approximately 150 FPS. Do not assume 60 FPS is the ceiling.
+
+FPS targets:
+- 60
+- 90
+- 120
+- 144
+- 150
+- 165
+- Unlocked/device maximum
+
+Default target: Unlocked. Include 150 FPS as a preset. Never claim the add-on can force a frame rate above the game's or device's real maximum.
+
+Optimization modes:
+- Manual.
+- Automatic.
+- Hybrid.
+
+Hybrid is the recommended default: adaptive automatic behaviour with user-controlled overrides.
+
+9.1 Monitoring
+
+Dashboard metrics:
+- FPS.
+- Frame-time consistency.
+- RAM/memory usage where genuinely exposed.
+- Terrain-generation workload.
+- LOD cache usage.
+- Storage consumption.
+- Generation queue.
+- Performance history.
+- Active quality profile.
+
+Every metric must be truthful. If actual FPS is inaccessible, do not invent it. If device RAM or process memory is inaccessible, show unavailable or a clearly labelled defensible estimate. Never present an estimate as measured device RAM.
+
+9.2 Optimization systems
+
+Implement or plan:
+- Adaptive terrain processing.
+- Background generation scheduling.
+- LOD prioritization.
+- Cache management.
+- Duplicate calculation prevention.
+- Incremental updates.
+- Memory-aware processing.
+- Storage-aware cache management.
+- Safe cache eviction.
+- Generation pause/resume.
+- Quality restoration after recovery.
+- Resource validation.
+
+Use thresholds, cooldowns and hysteresis to avoid quality oscillation.
+
+9.3 Performance profiles
+
+EXTREME QUALITY: Maximum available quality for compatible hardware.
+ULTRA: Very high quality with controlled background workload.
+BALANCED: Visual quality and smooth gameplay.
+PERFORMANCE: Reduced optional effects and lower processing cost.
+POTATO MODE: Minimum optional workload for weaker devices.
+
+Profiles configure multiple systems but users can override individual settings.
+
+9.4 Graphics controls
+
+Where supported, expose quality controls for shadows, water, reflections, lighting, fog, clouds, particles, foliage, textures, atmosphere, LOD, cosmic effects and environmental animation. Use Off/Low/Medium/High/Ultra where meaningful. Never expose a setting that does nothing.
+
+======================================================================
+10. FPS AND RAM HUD
+======================================================================
+
+TOP-LEFT:
+A compact, translucent panel containing:
+- FPS number.
+- FPS performance bar.
+- RAM/memory usage where available.
+- Optional frame-time information.
+
+Controls:
+- Independent FPS toggle.
+- Independent memory toggle.
+- Compact/expanded modes.
+- Opacity.
+- Size.
+- Position where supported.
+- Memory warnings where supported.
+
+TOP-RIGHT:
+Terrain-generation completion percentage, current stage and ETA.
+
+The two panels must not overlap and should remain unobtrusive.
+
+First verify that current Bedrock UI and scripting interfaces support the desired positions and data sources. If not, implement the closest supported alternative and document the difference. Do not claim Script API can read hardware metrics that Bedrock does not expose.
+
+======================================================================
+11. HORIZON CONTROL CENTER
+======================================================================
+
+Create an in-game configuration experience named Horizon Control Center.
+
+Visual direction:
+- Dark blue and deep charcoal.
+- Cyan highlights.
+- Silver details.
+- Clean typography.
+- Technical dashboard aesthetic.
+- Subtle transparency.
+- Professional spacing.
+- Compact controls.
+- Consistent icons.
+
+Avoid childish styling and excessive rounded cartoon-like cards.
+
+Dashboard:
+- Horizon status.
+- Active visual mode.
+- Active performance profile.
+- Terrain generation status.
+- Horizon distance.
+- Cache status.
+- Compatibility status.
+- Available system features.
+
+Sections:
+1. Overview.
+2. Horizon LOD.
+3. Terrain Intelligence.
+4. Graphics.
+5. Water.
+6. Environment.
+7. Cosmic Environment.
+8. Performance.
+9. FPS and Memory HUD.
+10. Storage and Cache.
+11. Profiles.
+12. Compatibility.
+13. Diagnostics.
+14. About.
+
+Use supported Bedrock forms/UI APIs. Provide presets, sliders, toggles, dropdowns, profile saving/loading, reset controls and per-world settings where supported. Do not promise full replacement of Minecraft's native settings screen if the platform does not permit it.
+
+======================================================================
+12. STORAGE AND CACHE ARCHITECTURE
+======================================================================
+
+Manage only Horizon-owned data.
+
+Cache:
+- Terrain analysis.
+- LOD information.
+- Material classification.
+- Generated visual data.
+- World-specific settings.
+- Generation checkpoints.
+
+Include:
+- Cache size limits.
+- Cache inspection.
+- Cache cleanup.
+- Cache versioning.
+- Corruption detection.
+- Recovery.
+- Incremental saving.
+- Safe eviction.
+- World separation.
+
+Never delete or overwrite original Minecraft world data. Only remove data Horizon itself owns.
+
+If Bedrock restricts persistent storage, document the limitation and use the strongest supported storage mechanism.
+
+======================================================================
+13. RELIABILITY AND ERROR PREVENTION
+======================================================================
+
+No software can honestly guarantee zero bugs. Reliability must be an explicit engineering goal.
+
+Implement:
+- Input validation.
+- Safe defaults.
+- Error handling.
+- Generation checkpoints.
+- Interrupted-task recovery where persistence allows.
+- Cache integrity checks.
+- Compatibility checks.
+- Resource limits.
+- Version migration.
+- Graceful fallback.
+- Watchdog-safe processing.
+- Diagnostic logging.
+
+Avoid expensive work in a single script tick. Use bounded scheduled workloads and supported Script API scheduling mechanisms. No infinite loops or unbounded queues.
+
+If a task fails, the game must remain playable. Never damage the user's world.
+
+======================================================================
+14. PLATFORM COMPATIBILITY
+======================================================================
+
+Target vision:
+- Android.
+- Windows.
+- iOS.
+- Consoles.
+
+Build a capability matrix for each platform:
+- Pack import support.
+- Script API support.
+- Vibrant Visuals availability.
+- PBR support.
+- UI support.
+- Storage access.
+- Performance metric access.
+- Advanced visual compatibility.
+
+Use capability detection and graceful fallbacks. Do not claim an externally distributed .mcaddon can be installed on every console. Console installation restrictions must be distinguished from technical compatibility.
+
+Prioritize a genuinely working Bedrock package over unsupported claims of universal installation.
+
+======================================================================
+15. PROPOSED SOURCE ARCHITECTURE
+======================================================================
+
+Keep development source separate from final packaged packs.
+
+Suggested layout:
+
+HORIZON-ENGINE/
+  docs/
+    architecture/
+    feasibility/
+    compatibility/
+    testing/
+  packs/
+    Horizon-Resource-Pack/
+      manifest.json
+      textures/
+      models/
+      fogs/
+      particles/
+      materials/
+      Vibrant Visuals assets/configuration/
+    Horizon-Behavior-Pack/
+      manifest.json
+      scripts/
+      functions/
+  source/
+    core/
+      configuration/
+      compatibility/
+      platform-detection/
+      profiles/
+    horizon-lod/
+      terrain-acquisition/
+      terrain-analysis/
+      lod-management/
+      transitions/
+      terrain-cache/
+    visual-engine/
+      universal/
+      vibrant-visuals/
+      materials/
+      atmosphere/
+      lighting/
+    water/
+    environments/
+    cosmic/
+    performance/
+    monitoring/
+    interface/
+    diagnostics/
+  assets/
+    textures/
+    materials/
+    skies/
+    planets/
+    nebulae/
+    icons/
+  tests/
+    validation/
+    compatibility/
+    performance/
+    regression/
+  tools/
+  README.md
+  build configuration
+
+This is a conceptual architecture. Adapt physical directories to the actual current Bedrock pack format and official APIs.
+
+======================================================================
+16. DEVELOPMENT ROADMAP — STRICT ORDER
+======================================================================
+
+PHASE 1 — TECHNICAL RESEARCH AND FEASIBILITY
+Inspect official current documentation for resource packs, behavior packs, Script API, manifests, UI/forms, Vibrant Visuals, PBR, fog, lighting, water, particles, storage and world access. Produce a feasibility report classifying every feature as fully supported, limited, approximation, external/native requirement or impossible in a standard .mcaddon.
+
+PHASE 2 — CRITICAL LOD PROTOTYPE
+This is the most important technical milestone. Before building a huge terrain pipeline, prove whether Bedrock's supported systems can actually display a distant terrain representation beyond normal native render distance.
+
+Prototype requirements:
+1. Real terrain data source.
+2. Simplified terrain representation.
+3. Valid supported way to display it.
+4. Visible transition between native terrain and distant representation.
+5. Acceptable performance.
+6. Written limitation report.
+
+Do not build an elaborate LOD engine around an unproven rendering assumption. If arbitrary distant terrain rendering is not possible in a standard add-on, state that clearly and implement the strongest supported alternative. Never fake Distant Horizons functionality.
+
+PHASE 3 — CORE FRAMEWORK
+Implement manifests, script initialization, configuration, compatibility detection, diagnostics, settings persistence and safe defaults.
+
+PHASE 4 — TERRAIN INTELLIGENCE
+Implement the terrain-analysis pipeline to the extent supported by available world data. Build shared terrain representation, spatial organization, classification and LOD preparation.
+
+PHASE 5 — VISUAL ENGINE
+Build Universal Visual Mode first, then Advanced Vibrant Visuals. Validate each feature individually.
+
+PHASE 6 — WATER AND DIMENSIONS
+Implement advanced water appearance and separate Overworld, Nether and End profiles.
+
+PHASE 7 — COSMIC ENVIRONMENT
+Build the End's cosmic scenery, black hole, accretion disk, planets, stars and nebulae. Prioritize coherent visual quality without excessive cost.
+
+PHASE 8 — PERFORMANCE ENGINE
+Implement profiles, monitoring, adaptive quality, storage controls and bounded background workloads.
+
+PHASE 9 — CONTROL CENTER AND HUD
+Build configuration interface and monitoring displays using supported UI mechanisms.
+
+PHASE 10 — INTEGRATION AND TESTING
+Run manifest validation, JSON validation, script checks, pack import tests, world-load tests, long-session tests, generation interruption tests, cache recovery tests, visual compatibility tests, performance tests and regression tests.
+
+PHASE 11 — FINAL PACKAGE
+Produce the genuine .mcaddon, complete source project, README, installation instructions, compatibility report, known limitations, test report and version information.
+
+======================================================================
+17. ACCEPTANCE CRITERIA
+======================================================================
+
+PACKAGE:
+- Correct resource pack manifest.
+- Correct behavior pack manifest.
+- Valid UUIDs.
+- Correct module types.
+- Correct dependency declarations.
+- Correct version numbers.
+- Correct ZIP/MCADDON packaging.
+- Successful Minecraft import.
+
+VISUALS:
+- Valid textures and material definitions.
+- Valid PBR assets where supported.
+- Valid fog and lighting configuration.
+- Proper compatibility fallbacks.
+
+TERRAIN:
+- Proven terrain data pipeline.
+- No misleading LOD claims.
+- Correct terrain classification.
+- Safe generation scheduling.
+- No obvious representation gaps in the supported implementation.
+
+PERFORMANCE:
+- No unbounded background jobs.
+- No unnecessary repeated processing.
+- No fabricated FPS or RAM metrics.
+- Stable settings.
+- Safe quality adaptation.
+
+RELIABILITY:
+- Interrupted generation can recover where persistence permits.
+- Cache corruption is detected.
+- Existing world data remains untouched.
+- Unsupported features fail gracefully.
+- Errors are logged.
+
+DOCUMENTATION:
+- Installation guide.
+- Feature list.
+- Compatibility matrix.
+- Known limitations.
+- Actual test results.
+
+Do not declare the project finished merely because a package file exists.
+
+======================================================================
+18. DEVELOPMENT BEHAVIOUR
+======================================================================
+
+Work as an engineer, not as a code generator trying to satisfy a checklist.
+
+Do not:
+- Pretend unsupported APIs exist.
+- Invent rendering hooks.
+- Create settings that do nothing.
+- Claim actual FPS without a real source.
+- Claim actual RAM without a real source.
+- Use particles as a substitute for terrain rendering and call it Distant Horizons.
+- Claim 300,000-block horizon functionality without proof.
+- Sacrifice stability to make a feature appear impressive.
+- Skip validation.
+- Build the entire system before testing critical assumptions.
+
+When uncertain, investigate first. When impossible in a normal Bedrock add-on, explain what a separate native implementation would require.
+
+Use official documentation and current API versions. Prefer stable supported APIs over experimental features unless essential and clearly documented.
+
+======================================================================
+19. FINAL DELIVERABLES
+======================================================================
+
+A. Horizon-Engine.mcaddon
+A genuine Bedrock add-on containing all implemented resource and behavior pack components.
+
+B. Horizon-Engine-Source
+Complete editable development source.
+
+C. Horizon-Engine-Documentation
+Installation instructions, architecture, compatibility and known limitations.
+
+D. Horizon-Engine-Test-Report
+Actual validation and testing results.
+
+E. Horizon-Engine-Feasibility-Report
+Clear distinction between implemented features, approximations and capabilities requiring technology outside a standard .mcaddon.
+
+======================================================================
+20. FINAL OBJECTIVE
+======================================================================
+
+Build the most ambitious, polished and technically honest Bedrock implementation possible.
+
+Visual ambition: high-end shader-inspired Minecraft.
+Terrain ambition: Distant Horizons-inspired extreme-distance landscape representation.
+Environmental ambition: complete Overworld, Nether and End visual system.
+Performance ambition: intelligent adaptive optimization that preserves smooth gameplay.
+Interface ambition: professional graphics and performance control center.
+Reliability ambition: safe, recoverable and thoroughly tested software.
+
+The user normally experiences approximately 150 FPS. Provide 150 FPS as a target preset and Unlocked as the default, subject to actual device and game limits.
+
+Priority order:
+1. Technical truth.
+2. Working features.
+3. Visual quality.
+4. Performance.
+5. Stability.
+6. Polish.
+
+START WITH PHASE 1 AND PHASE 2. DO NOT SKIP THE LOD FEASIBILITY PROTOTYPE.
+
+First report technical feasibility findings and the proposed architecture. Then implement in validated stages, keep the source organized, and produce the final .mcaddon only after the real pack has been built and checked.
+
+END OF HORIZON ENGINE MASTER DEVELOPMENT BRIEF.
